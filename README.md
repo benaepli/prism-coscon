@@ -1,9 +1,7 @@
 # Prism
 
 Prism is a small, statically typed programming language with runtime
-reflection, made for Princeton's COSCON 2026. This repository
-holds everything you need to write and test a solution: the `prism`
-command, the language reference and example programs.
+reflection, made for Princeton's COSCON 2026.
 
 ## Download
 
@@ -17,9 +15,7 @@ Pick the archive for your machine from the
 | Linux, x86-64 | `prism-v0.1.0-linux-x86_64.tar.gz` |
 | Linux, arm64 | `prism-v0.1.0-linux-aarch64.tar.gz` |
 
-On macOS and Linux, downloading from a terminal avoids the warnings a
-browser download can cause:
-
+On macOS and Linux:
 ```bash
 curl -LO https://github.com/benaepli/prism-coscon/releases/download/v0.1.0/prism-v0.1.0-macos-universal.tar.gz
 tar -xzf prism-v0.1.0-macos-universal.tar.gz
@@ -44,14 +40,9 @@ where this page writes `./prism`.
 ./prism help grade                        # every option of a command
 ```
 
-`prism grade` prints one line for each stage. Under a stage that failed it
-shows the first test that failed: the types involved, the value, where your
-result differs or the runtime error with its trace, and a command that runs
-that one test again.
-
 Save programs as UTF-8 without a byte order mark.
 
-## If your system blocks the program
+## Troubleshooting
 
 - **macOS** may refuse to open a copy that a browser downloaded, because
   the binary is not signed by an Apple developer. Run this once in the
