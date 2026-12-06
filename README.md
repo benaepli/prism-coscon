@@ -1,7 +1,7 @@
 # Prism
 
 Prism is a small, statically typed programming language with runtime
-reflection, made for a problem of Princeton COSCON 2026. This repository
+reflection, made for Princeton's COSCON 2026. This repository
 holds everything you need to write and test a solution: the `prism`
 command, the language reference and example programs.
 
