@@ -4,6 +4,35 @@ Prism is a small, statically typed language. If you know Java, Rust or Go,
 most of it will look familiar. The exact syntax is in the [grammar](grammar.md), and [`examples/`](../examples)
 has complete programs.
 
+## Contents
+
+- [A first program](#a-first-program)
+- [Types](#types)
+- [Declarations](#declarations)
+  - [Structs](#structs)
+  - [Enums](#enums)
+  - [Recursive types](#recursive-types)
+  - [Functions](#functions)
+- [Statements](#statements)
+- [Blocks, `if` and `match`](#blocks-if-and-match)
+  - [Match](#match)
+- [Expressions](#expressions)
+- [Values and equality](#values-and-equality)
+- [Optionals](#optionals)
+- [Refs](#refs)
+- [The type `any`](#the-type-any)
+- [Built-in functions](#built-in-functions)
+  - [General](#general)
+  - [Lists](#lists)
+  - [Maps](#maps)
+  - [Strings](#strings)
+- [Streams](#streams)
+- [Reflection](#reflection)
+  - [Describing types](#describing-types)
+  - [Taking values apart](#taking-values-apart)
+  - [Building values](#building-values)
+- [Runtime errors and limits](#runtime-errors-and-limits)
+
 ## A first program
 
 ```
@@ -59,8 +88,8 @@ a long run of `var b = (a, a); var c = (b, b); ...`.
 
 A file is a list of struct, enum and function declarations, in any order.
 
-Structs, enums and functions share one set of names, so no two of them may
-have the same name. Within a declaration, fields, variants and parameters
+Structs, enums and functions share the same namespace. 
+Within a declaration, fields, variants and parameters
 must each have a different name. A function cannot take the name of a
 built-in function such as `len`. A variable or parameter cannot take the
 name of a struct or enum, but it may share a name with a function, since
@@ -77,7 +106,7 @@ type Person {
 ```
 
 Fields are separated by `;`, and the `;` after the last field and after the
-closing `}` can be left out. A struct literal must give every field, in any
+closing `}` can be left out. A struct literal must have every field in any
 order:
 
 ```
@@ -220,25 +249,17 @@ the type of the whole right side: `var a, var b: (int, string) = pair;`.
 The right side is evaluated completely before anything is assigned, which is
 what makes `x, y = (y, x);` a swap.
 
-The type of a new variable can be left out unless the right side is `nil`,
-`[]` or `{}`, which do not say what type they are. Each of the three takes
-its type from where it is used: the variable, field or parameter it goes to,
-the other side of an `==`, or the branches and elements beside it. Where
-nothing gives it one, as in `var x = nil` or `len([])`, the program is
-rejected.
+The type of a new variable can be inferred unless the right side is `nil`,
+`[]` or `{}`, which do not say what type they are.
 
 A name declared in a block is visible from its declaration to the end of the
-block. Declaring a name that is already visible, including a parameter, is an
-error. Names bound by patterns, in a `match` arm or a `for` loop, follow the
-same rule, and one pattern cannot bind the same name twice. Two blocks side
-by side may each declare the same name.
+block.
 
 ## Blocks, `if` and `match`
 
 A block is a list of statements and expressions. When the last item is an
-expression without a `;` after it, that expression is the block's value;
-otherwise the block's value is `()`. A function's body is a block, so its last
-expression is its result:
+expression without a `;` after it, that expression is the block's value.
+A function's body is a block, so its last expression is its result:
 
 ```
 fn area(w: int, h: int): int {
@@ -246,13 +267,6 @@ fn area(w: int, h: int): int {
     a
 }
 ```
-
-A `;` after a statement or expression can always be left out, and only
-matters on a block's last item, where it throws the value away. Without
-semicolons, an expression goes on to the next line whenever it can: a line
-that begins with `-`, `(` or `[` continues the line before it. End the earlier
-line with `;` when you mean two separate expressions. The examples write `;`
-after every statement except a block's value.
 
 `if` and `match` are expressions too, so they can produce a value:
 
@@ -457,18 +471,6 @@ var o: int? = c as int?;
 var bad: int = c as int;   // runtime error: c holds an int?, not an int
 ```
 
-`nil` alone cannot become an `any`, since it does not say what type it is.
-Give it one first: `var none: int? = nil; var a: any = none;`.
-
-Only a value converts to `any`, not a collection of them: a `list<int>` is not
-a `list<any>`. A literal where a `list<any>`, a map of `any` or a tuple of
-`any` is expected converts each part, so `[1, "two", true]` is a valid
-`list<any>` and `(1, "a")` a valid `(any, any)`.
-
-`as` applies only to an `any`, and its type cannot be `any`: an `any` used
-where an `any` is expected stays as it is, so an `any` never holds another
-`any`.
-
 ## Built-in functions
 
 ### General
@@ -658,10 +660,8 @@ Ints, bools and strings come out with `as`: `x as int`.
 
 ### Building values
 
-Each function takes what a `match` on the type's description gives: the
-declaration for a struct or enum, and the inner types for the rest. It returns
-an `any` holding a value of exactly the described type. A part of the wrong
-type is a runtime error.
+Each function returns `any` holding a value of exactly the described type. 
+An input of the wrong type is a runtime error.
 
 | For | Function | Result |
 | --- | --- | --- |
@@ -670,13 +670,13 @@ type is a runtime error.
 | Enum | `reflect::make_variant(d: reflect::EnumDef, name: string): any` | The variant `name`, which has no payload |
 | Enum | `reflect::make_variant_with(d: reflect::EnumDef, name: string, payload: any): any` | The variant `name` carrying `payload` |
 | List | `reflect::make_list(elem: reflect::Type, items: list<any>): any` | A `list<elem>` of `items` |
-| Map | `reflect::make_map(key: reflect::Type, value: reflect::Type, entries: list<(any, any)>): any` | A `map<key, value>` of `entries`; when two have the same key, the later one wins |
+| Map | `reflect::make_map(key: reflect::Type, value: reflect::Type, entries: list<(any, any)>): any` | A `map<key, value>` of `entries`. When two have the same key, the later one wins |
 | Optional | `reflect::make_nil(inner: reflect::Type): any` | `nil`, as an `inner?` |
 | Optional | `reflect::make_some(inner: reflect::Type, x: any): any` | `x`, as an `inner?` |
 | Ref | `reflect::make_ref(inner: reflect::Type): any` | A new, empty `ref<inner>` |
 | Ref | `reflect::set_ref(r: any, x: any)` | Fill or replace the ref's contents |
 
-For example, a list of `t`'s elements, rebuilt from parts:
+For example, below we have a list of `t`'s elements rebuilt from `parts`:
 
 ```
 match t {
@@ -685,23 +685,9 @@ match t {
 }
 ```
 
-An empty ref is the one value that `ref(...)` cannot make. It exists so that a
-ref can be created before the value it will hold, which a cycle needs. It
-stays empty until `set` or `reflect::set_ref` fills it, and reading it before
+An empty ref exists so that a ref can be created before the value it will needs.
+It stays empty until `set` or `reflect::set_ref` fills it, and reading it before 
 that, with `get` or `reflect::deref`, is a runtime error.
-
-An entry of a map is a tuple of two `any` values, the key and its value.
-`reflect::entries` returns a list of entries, and `reflect::make_map` takes
-one, with the two types that `reflect::Type.Map((key, value))` gives: start
-the list with `var pairs: list<(any, any)> = [];` and add each entry with
-`pairs = append(pairs, (k, v));`.
-
-A program may build `reflect::Type`, `reflect::Field` and `reflect::Variant`
-values itself, as with any enum or struct. A description that no type
-matches, such as `reflect::Type.Tuple([])` or a `Map` whose key type is not
-`int`, `bool` or `string`, is a runtime error when it is used to build a
-value. So is a key type given to `reflect::make_map` that is not one of
-those three.
 
 ## Runtime errors and limits
 
