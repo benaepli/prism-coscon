@@ -1,0 +1,30 @@
+// Writing values to a stream and reading them back, without reflection.
+
+// Writes the list as its length followed by its elements.
+fn write_ints(w: io::Writer, xs: list<int>) {
+    io::write_int(w, len(xs));
+    for x in xs {
+        io::write_int(w, x);
+    }
+}
+
+fn read_ints(r: io::Reader): list<int> {
+    var count = io::read_int(r);
+    var xs: list<int> = [];
+    while len(xs) < count {
+        xs = append(xs, io::read_int(r));
+    }
+    xs
+}
+
+fn main() {
+    var w = io::writer();
+    write_ints(w, [4, 8, 15, 16]);
+    io::write_string(w, "done");
+
+    var r = io::reader(w);
+    var xs = read_ints(r);
+    println(bool_to_string(xs == [4, 8, 15, 16]));   // true
+    println(io::read_string(r));                     // done
+    println(bool_to_string(io::at_end(r)));          // true
+}

@@ -1,0 +1,60 @@
+// Refs are mutable cells with identity: the only way to share data or build a
+// cycle.
+
+type Node {
+    value: int;
+    next: ref<Node?>;
+}
+
+// Counts the distinct nodes reachable from start, stopping at a cycle.
+fn count_nodes(start: ref<Node?>): int {
+    var seen: map<int, bool> = {};
+    var current = start;
+    while !contains(seen, id(current)) {
+        seen = seen[id(current)] := true;
+        var node = get(current);
+        if node == nil {
+            break;
+        }
+        current = node!.next;
+    }
+    len(seen)
+}
+
+fn main() {
+    var counter = ref(0);
+    set(counter, get(counter) + 1);
+    println(int_to_string(get(counter)));   // 1
+
+    // Refs compare by identity, not by contents.
+    var a = ref(5);
+    var b = ref(5);
+    var c = a;
+    println(bool_to_string(a == b));   // false
+    println(bool_to_string(a == c));   // true
+
+    // Copying a ref copies the handle, so both copies see a change.
+    set(c, 6);
+    println(int_to_string(get(a)));   // 6
+
+    // A two-node cycle: make the refs first, then fill them in.
+    var to_first: ref<Node?> = ref(nil);
+    var to_second: ref<Node?> = ref(nil);
+    set(to_first, Node { value: 1, next: to_second });
+    set(to_second, Node { value: 2, next: to_first });
+
+    var current = get(to_first)!;
+    var steps = 0;
+    while steps < 5 {
+        println(int_to_string(current.value));
+        current = get(current.next)!;
+        steps = steps + 1;
+    }
+    // 1
+    // 2
+    // 1
+    // 2
+    // 1
+
+    println(int_to_string(count_nodes(to_first)));   // 2
+}

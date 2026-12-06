@@ -1,0 +1,93 @@
+// Inspecting and building values whose types are only known at run time.
+
+type Point {
+    x: int;
+    y: int;
+}
+
+type Shape {
+    name: string;
+    points: list<Point>;
+    label: string?;
+}
+
+// Joins already-rendered parts with ", ".
+fn join(parts: list<string>): string {
+    var out = "";
+    for part in parts {
+        if out != "" {
+            out = out + ", ";
+        }
+        out = out + part;
+    }
+    out
+}
+
+// The declaration of a struct type.
+fn struct_def(t: reflect::Type): reflect::StructDef {
+    match t {
+        reflect::Type.Struct(def) => def,
+        _ => panic(reflect::name(t) + " is not a struct"),
+    }
+}
+
+// Renders any value as text. Refs are shown by id rather than followed, so a
+// cycle cannot make this loop forever.
+fn show(x: any): string {
+    match reflect::type_of(x) {
+        reflect::Type.Int => int_to_string(x as int),
+        reflect::Type.Bool => bool_to_string(x as bool),
+        reflect::Type.String => "\"" + (x as string) + "\"",
+        reflect::Type.Optional(_) => if reflect::is_nil(x) {
+            "nil"
+        } else {
+            show(reflect::unwrap(x))
+        },
+        reflect::Type.List(_) => {
+            var parts: list<string> = [];
+            for item in reflect::items(x) {
+                parts = append(parts, show(item));
+            }
+            "[" + join(parts) + "]"
+        },
+        reflect::Type.Struct(def) => {
+            var parts: list<string> = [];
+            for field in reflect::fields(def) {
+                parts = append(parts, field.name + ": " + show(reflect::get_field(x, field.name)));
+            }
+            reflect::name(def) + " { " + join(parts) + " }"
+        },
+        reflect::Type.Ref(_) => "ref#" + int_to_string(reflect::ref_id(x)),
+        t => "<" + reflect::name(t) + ">",
+    }
+}
+
+fn main() {
+    var shape = Shape {
+        name: "line",
+        points: [Point { x: 0, y: 0 }, Point { x: 3, y: 4 }],
+        label: nil,
+    };
+    println(show(shape));
+    // Shape { name: "line", points: [Point { x: 0, y: 0 }, Point { x: 3, y: 4 }], label: nil }
+
+    // A struct's fields, in declaration order.
+    for field in reflect::fields(struct_def(type(Shape))) {
+        println(field.name + ": " + reflect::name(field.ty));
+    }
+    // name: string
+    // points: list<Point>
+    // label: string?
+
+    // A description is an ordinary enum value.
+    println(bool_to_string(type(list<int>) == reflect::Type.List(reflect::Type.Int)));   // true
+
+    // Building a value from its parts. Each part is stored as an any with
+    // its own type, and make_struct checks them against the fields.
+    var built = reflect::make_struct(struct_def(type(Point)), [7, 8]);
+    var p = built as Point;
+    println(bool_to_string(p == Point { x: 7, y: 8 }));   // true
+
+    var maybe = reflect::make_some(reflect::Type.String, "hello");
+    println(show(maybe));   // "hello"
+}

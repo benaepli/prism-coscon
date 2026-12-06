@@ -1,0 +1,63 @@
+// Structs, tuples, lists and maps are immutable values. An update builds a
+// new value and leaves the old one as it was.
+
+type Point {
+    x: int;
+    y: int;
+}
+
+type Polygon {
+    name: string;
+    points: list<Point>;
+}
+
+// Returns the smallest and largest element of a non-empty list.
+fn bounds(xs: list<int>): (int, int) {
+    var lo = xs[0];
+    var hi = xs[0];
+    for x in xs {
+        lo = min(lo, x);
+        hi = max(hi, x);
+    }
+    (lo, hi)
+}
+
+fn main() {
+    var p = Point { x: 1, y: 2 };
+    var q = p.x := 10;
+    println(int_to_string(p.x));   // 1
+    println(int_to_string(q.x));   // 10
+
+    // Equality compares contents, not where a value came from.
+    println(bool_to_string(p == Point { x: 1, y: 2 }));   // true
+    println(bool_to_string(p == q));                      // false
+
+    // Assigning the result of an update back to the variable is the usual
+    // way to "change" it.
+    var square = Polygon { name: "square", points: [] };
+    square = square.points := append(square.points, Point { x: 0, y: 0 });
+    square = square.points := append(square.points, Point { x: 0, y: 1 });
+    square = square.points := append(square.points, Point { x: 1, y: 1 });
+    square = square.points := append(square.points, Point { x: 1, y: 0 });
+
+    // An update through a path copies every value along it.
+    var moved = square.points[0].x := 5;
+    println(int_to_string(square.points[0].x));   // 0
+    println(int_to_string(moved.points[0].x));    // 5
+
+    // Tuples, taken apart by position or by a pattern.
+    var range = bounds([4, -2, 9, 3]);
+    println(int_to_string(range.0) + ".." + int_to_string(range.1));   // -2..9
+    var lo, var hi = range;
+    println(int_to_string(hi - lo));   // 11
+
+    var ages: map<string, int> = { "ada": 36 };
+    ages = ages["alan"] := 41;
+    for (name, age) in entries(ages) {
+        println(name + " is " + int_to_string(age));
+    }
+    // ada is 36
+    // alan is 41
+
+    println(bool_to_string(contains(ages, "grace")));   // false
+}
